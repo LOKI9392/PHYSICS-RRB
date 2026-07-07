@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RRB Physics Signal — MCQ Practice</title>
+<style>
+  :root{
+    --rail-navy:#0d1b2a;
+    --rail-navy-2:#13293d;
+    --signal-red:#c8102e;
+    --signal-green:#2e8b57;
+    --brass:#c9a24b;
+    --paper:#f2ede2;
+    --ink:#1a1a1a;
+    --muted:#7d8ba1;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--rail-navy);
+    color:var(--paper);
+    font-family:'Courier New', ui-monospace, monospace;
+    min-height:100vh;
+  }
+  .track-bg{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 38px, rgba(201,162,75,0.07) 38px 42px),
+      linear-gradient(180deg, var(--rail-navy) 0%, var(--rail-navy-2) 100%);
+  }
+  header{
+    position:relative; z-index:1;
+    padding:28px 20px 18px;
+    border-bottom:3px double var(--brass);
+    text-align:center;
+  }
+  .board-label{
+    font-size:11px; letter-spacing:4px; color:var(--brass); text-transform:uppercase;
+  }
+  h1{
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size:clamp(28px,5vw,46px);
+    margin:6px 0 4px;
+    letter-spacing:1px;
+    color:var(--paper);
+  }
+  .sub{color:var(--muted); font-size:13px; letter-spacing:1px;}
+  .signal-dot{
+    display:inline-block; width:10px; height:10px; border-radius:50%;
+    margin-right:6px; vertical-align:middle;
+    box-shadow:0 0 8px currentColor;
+  }
+  .wrap{
+    position:relative; z-index:1;
+    max-width:900px; margin:0 auto; padding:24px 16px 80px;
+  }
+  /* SETUP SCREEN */
+  .setup-card{
+    background:rgba(242,237,226,0.04);
+    border:1px solid rgba(201,162,75,0.35);
+    border-radius:4px;
+    padding:24px;
+  }
+  .setup-card h2{
+    font-family:Georgia, serif; font-size:20px; margin-top:0;
+    color:var(--brass); border-bottom:1px dashed rgba(201,162,75,0.4); padding-bottom:10px;
+  }
+  .chip-grid{
+    display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 20px;
+  }
+  .chip{
+    padding:8px 14px; border:1px solid var(--brass); border-radius:20px;
+    background:transparent; color:var(--paper); cursor:pointer;
+    font-family:inherit; font-size:12.5px; letter-spacing:0.3px;
+    transition:all .15s ease;
+  }
+  .chip.active{ background:var(--brass); color:var(--rail-navy); font-weight:bold;}
+  .chip:hover{ border-color:var(--paper); }
+  .row{ display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-bottom:16px;}
+  select, .count-input{
+    background:var(--rail-navy-2); color:var(--paper); border:1px solid var(--brass);
+    padding:8px 10px; border-radius:4px; font-family:inherit; font-size:14px;
+  }
+  .start-btn{
+    display:block; width:100%; margin-top:10px;
+    background:var(--signal-green); color:#fff; border:none;
+    padding:16px; font-size:16px; letter-spacing:2px; text-transform:uppercase;
+    border-radius:4px; cursor:pointer; font-family:inherit; font-weight:bold;
+    box-shadow:0 4px 0 #1d5c39;
+  }
+  .start-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 #1d5c39;}
+  .stat-line{ font-size:12px; color:var(--muted); margin-top:14px;}
+
+  /* QUIZ SCREEN */
+  .hidden{display:none !important;}
+  .quiz-header{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:18px; font-size:13px; color:var(--muted); letter-spacing:1px;
+  }
+  .progress-bar{
+    height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden; margin-bottom:24px;
+  }
+  .progress-fill{
+    height:100%; background:linear-gradient(90deg, var(--brass), var(--signal-green));
+    width:0%; transition:width .3s ease;
+  }
+  .ticket{
+    background:var(--paper); color:var(--ink);
+    border-radius:6px; padding:26px 24px; position:relative;
+    box-shadow:0 12px 30px rgba(0,0,0,0.4);
+  }
+  .ticket::before, .ticket::after{
+    content:""; position:absolute; top:50%; width:22px; height:22px;
+    background:var(--rail-navy); border-radius:50%; transform:translateY(-50%);
+  }
+  .ticket::before{ left:-11px; }
+  .ticket::after{ right:-11px; }
+  .q-cat{
+    display:inline-block; font-size:11px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--signal-red); border:1px solid var(--signal-red); padding:2px 8px; border-radius:12px;
+    margin-bottom:12px;
+  }
+  .q-text{ font-family:Georgia, serif; font-size:19px; line-height:1.5; margin:0 0 20px;}
+  .options{ display:flex; flex-direction:column; gap:10px; }
+  .opt{
+    text-align:left; padding:13px 16px; border:2px solid #d8d0bd; border-radius:6px;
+    background:#fff; cursor:pointer; font-family:inherit; font-size:14.5px; color:var(--ink);
+    display:flex; gap:10px; align-items:flex-start; transition:all .15s ease;
+  }
+  .opt:hover:not(:disabled){ border-color:var(--rail-navy); background:#fbfaf6;}
+  .opt .tag{
+    flex:0 0 22px; height:22px; border-radius:50%; border:2px solid #999;
+    display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:bold;
+  }
+  .opt.correct{ border-color:var(--signal-green); background:#e7f5ec; }
+  .opt.correct .tag{ background:var(--signal-green); border-color:var(--signal-green); color:#fff;}
+  .opt.wrong{ border-color:var(--signal-red); background:#fbe9ec; }
+  .opt.wrong .tag{ background:var(--signal-red); border-color:var(--signal-red); color:#fff;}
+  .opt:disabled{ cursor:default; }
+  .explain{
+    margin-top:16px; padding:12px 14px; background:#efe9d8; border-left:4px solid var(--brass);
+    font-size:13px; line-height:1.5; border-radius:4px; display:none;
+  }
+  .nav-row{ display:flex; justify-content:space-between; margin-top:20px; gap:10px;}
+  .next-btn, .skip-btn{
+    padding:12px 22px; border-radius:4px; border:none; cursor:pointer;
+    font-family:inherit; font-size:13px; letter-spacing:1px; text-transform:uppercase; font-weight:bold;
+  }
+  .next-btn{ background:var(--rail-navy); color:var(--paper); }
+  .next-btn:disabled{ opacity:0.35; cursor:not-allowed; }
+  .skip-btn{ background:transparent; color:var(--muted); border:1px solid var(--muted); }
+
+  /* RESULT SCREEN */
+  .result-card{
+    background:var(--paper); color:var(--ink); border-radius:8px; padding:36px 28px; text-align:center;
+    box-shadow:0 12px 30px rgba(0,0,0,0.4);
+  }
+  .score-ring{
+    width:150px; height:150px; border-radius:50%; margin:10px auto 20px;
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    border:8px solid var(--rail-navy);
+  }
+  .score-ring .num{ font-size:34px; font-weight:bold; font-family:Georgia,serif;}
+  .score-ring .lbl{ font-size:11px; letter-spacing:2px; color:var(--muted);}
+  .verdict{ font-family:Georgia,serif; font-size:22px; margin:6px 0 20px;}
+  .breakdown{ display:flex; justify-content:center; gap:26px; margin-bottom:24px; font-size:13px;}
+  .breakdown div span{ display:block; font-size:22px; font-weight:bold; }
+  .restart-btn{
+    background:var(--signal-green); color:#fff; border:none; padding:14px 28px;
+    border-radius:4px; cursor:pointer; font-family:inherit; letter-spacing:1px;
+    text-transform:uppercase; font-weight:bold; margin:6px;
+  }
+  .review-btn{
+    background:transparent; color:var(--rail-navy); border:2px solid var(--rail-navy); padding:14px 28px;
+    border-radius:4px; cursor:pointer; font-family:inherit; letter-spacing:1px;
+    text-transform:uppercase; font-weight:bold; margin:6px;
+  }
+  .review-list{ text-align:left; margin-top:24px; max-height:420px; overflow-y:auto; padding-right:6px;}
+  .review-item{ border-bottom:1px solid #ddd4bc; padding:12px 0; font-size:13.5px;}
+  .review-item .rq{ font-weight:bold; margin-bottom:6px;}
+  .review-item .ra{ color:var(--signal-green); }
+  .review-item .rw{ color:var(--signal-red); }
+  footer{
+    text-align:center; color:var(--muted); font-size:11px; padding:20px; letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+<div class="track-bg"></div>
+
+<header>
+  <div class="board-label">Railway Recruitment Board · General Science</div>
+  <h1>PHYSICS SIGNAL BOX</h1>
+  <div class="sub"><span class="signal-dot" style="color:var(--signal-green)"></span>MCQ practice built from Unit &amp; Dimension to Nuclear Physics · 20 chapters</div>
+</header>
+
+<div class="wrap">
+
+  <!-- SETUP -->
+  <section id="setup" class="setup-card">
+    <h2>Board the Quiz</h2>
+    <div>Pick your track (chapter) and platform (question count).</div>
+
+    <div class="row" style="margin-top:16px;">
+      <strong style="font-size:12px;letter-spacing:1px;color:var(--muted)">CHAPTER:</strong>
+    </div>
+    <div class="chip-grid" id="chapterChips"></div>
+
+    <div class="row">
+      <strong style="font-size:12px;letter-spacing:1px;color:var(--muted)">HOW MANY QUESTIONS:</strong>
+      <select id="countSelect">
+        <option value="10">10 (Quick signal)</option>
+        <option value="20" selected>20 (Standard run)</option>
+        <option value="40">40 (Express)</option>
+        <option value="999">All available</option>
+      </select>
+      <strong style="font-size:12px;letter-spacing:1px;color:var(--muted)">ORDER:</strong>
+      <select id="orderSelect">
+        <option value="shuffle" selected>Shuffled</option>
+        <option value="inorder">Book order</option>
+      </select>
+    </div>
+
+    <button class="start-btn" id="startBtn">▶ Depart / Start Quiz</button>
+    <div class="stat-line" id="poolStat"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="hidden">
+    <div class="quiz-header">
+      <span id="qCounter">Question 1 / 20</span>
+      <span id="qScoreLive">Score: 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="ticket">
+      <span class="q-cat" id="qCat">Chapter</span>
+      <p class="q-text" id="qText">Question text</p>
+      <div class="options" id="qOptions"></div>
+      <div class="explain" id="qExplain"></div>
+      <div class="nav-row">
+        <button class="skip-btn" id="skipBtn">Skip →</button>
+        <button class="next-btn" id="nextBtn" disabled>Next Question →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="hidden">
+    <div class="result-card">
+      <div class="board-label" style="color:var(--rail-navy)">Journey Complete</div>
+      <div class="score-ring" id="scoreRing">
+        <div class="num" id="scoreNum">0%</div>
+        <div class="lbl">ACCURACY</div>
+      </div>
+      <div class="verdict" id="verdict">Result</div>
+      <div class="breakdown">
+        <div><span id="rightCount" style="color:var(--signal-green)">0</span>Correct</div>
+        <div><span id="wrongCount" style="color:var(--signal-red)">0</span>Incorrect</div>
+        <div><span id="skipCount" style="color:var(--muted)">0</span>Skipped</div>
+      </div>
+      <button class="restart-btn" id="restartBtn">↻ New Journey</button>
+      <button class="review-btn" id="reviewBtn">View Answer Sheet</button>
+      <div class="review-list hidden" id="reviewList"></div>
+    </div>
+  </section>
+
+</div>
+
+<footer>Content adapted from Lucent's General Knowledge — Physics chapter, for RRB / govt-exam practice.</footer>
+
+<script>
+/* ============ QUESTION BANK ============ */
+const QUESTIONS = [
+// --- 1. Unit and Dimension ---
+{cat:"Unit & Dimension", q:"Which of the following is NOT one of the seven SI fundamental units?", opts:["Metre","Kilogram","Newton","Ampere"], ans:2, exp:"Newton is a derived unit (force). The seven SI base units are metre, kg, second, ampere, kelvin, candela, mole."},
+{cat:"Unit & Dimension", q:"The dimensional formula of momentum is:", opts:["[MLT⁻¹]","[MLT⁻²]","[ML²T⁻¹]","[ML⁻¹T⁻¹]"], ans:0, exp:"Momentum = mass × velocity → [M][LT⁻¹] = [MLT⁻¹]."},
+{cat:"Unit & Dimension", q:"The dimensional formula of Force is:", opts:["[MLT⁻¹]","[MLT⁻²]","[ML²T⁻²]","[ML⁻¹T⁻²]"], ans:1, exp:"Force = mass × acceleration → [M][LT⁻²] = [MLT⁻²]."},
+{cat:"Unit & Dimension", q:"Work and Energy have the dimensional formula:", opts:["[MLT⁻²]","[ML²T⁻²]","[ML²T⁻³]","[ML⁻¹T⁻²]"], ans:1, exp:"Work/Energy = Force × displacement = [MLT⁻²][L] = [ML²T⁻²]."},
+{cat:"Unit & Dimension", q:"Power has the dimensional formula:", opts:["[ML²T⁻²]","[ML²T⁻³]","[MLT⁻³]","[ML³T⁻²]"], ans:1, exp:"Power = Work/Time = [ML²T⁻²]/[T] = [ML²T⁻³]."},
+{cat:"Unit & Dimension", q:"A light year is a unit of:", opts:["Time","Distance","Speed","Intensity"], ans:1, exp:"A light year is the distance travelled by light in one year in vacuum (≈9.46×10¹⁵ m)."},
+{cat:"Unit & Dimension", q:"1 Solar day equals how many seconds?", opts:["3600 sec","24000 sec","86400 sec","31536000 sec"], ans:2, exp:"1 solar day = 86400 seconds."},
+{cat:"Unit & Dimension", q:"A leap year has February with how many days?", opts:["28","29","30","27"], ans:1, exp:"In a leap year, February has 29 days."},
+{cat:"Unit & Dimension", q:"NTU (Nephelometric Turbidity Unit) is used to measure:", opts:["Purity of milk","Turbidity of a fluid","Density of sea water","Humidity"], ans:1, exp:"NTU measures turbidity of fluid, i.e. presence of suspended particles in water."},
+{cat:"Unit & Dimension", q:"Radian and Steradian are examples of:", opts:["Fundamental units","Supplementary units","Derived units","Practical units"], ans:1, exp:"Radian (plane angle) and steradian (solid angle) are the two supplementary SI units."},
+{cat:"Unit & Dimension", q:"The Chandrasekhar limit is approximately how many times the mass of the Sun?", opts:["0.5 times","1.4 times","2.8 times","10 times"], ans:1, exp:"Chandrasekhar limit = 1.4 times the mass of the sun ≈ 2.8×10³⁰ kg."},
+{cat:"Unit & Dimension", q:"1 Newton is equal to how many dyne?", opts:["10² dyne","10⁴ dyne","10⁵ dyne","10⁷ dyne"], ans:2, exp:"1 newton = 10⁵ dyne."},
+{cat:"Unit & Dimension", q:"An Astronomical Unit (A.U.) is approximately:", opts:["1.5 × 10¹¹ m","3.08 × 10¹⁶ m","9.46 × 10¹⁵ m","1852 m"], ans:0, exp:"1 A.U. = 1.5 × 10¹¹ m, the average earth–sun distance."},
+
+// --- 2. Motion ---
+{cat:"Motion", q:"Which of these is a scalar quantity even though it might seem otherwise?", opts:["Displacement","Electric current","Momentum","Force"], ans:1, exp:"Electric current has direction but is scalar because it does not obey the triangle law of vector addition."},
+{cat:"Motion", q:"If a body covers half a distance at speed v₁ and the other half at v₂, its average speed is:", opts:["(v₁+v₂)/2","√(v₁v₂)","2v₁v₂/(v₁+v₂)","(v₁-v₂)/2"], ans:2, exp:"Average speed for equal distances at two speeds = 2v₁v₂/(v₁+v₂)."},
+{cat:"Motion", q:"Newton's First Law of Motion is also known as:", opts:["Law of gravitation","Law of inertia","Law of momentum conservation","Law of energy"], ans:1, exp:"Newton's first law is also called the law of Galileo or the law of inertia."},
+{cat:"Motion", q:"The SI unit of momentum is:", opts:["Newton","kg m/s","Joule","Watt"], ans:1, exp:"Momentum = mass × velocity; its SI unit is kg·m/s."},
+{cat:"Motion", q:"Newton's Second Law of motion gives:", opts:["Definition of force","Magnitude of force (F = ma)","Action-reaction pairs","Conservation of energy"], ans:1, exp:"Newton's second law gives the magnitude/strength of force: F = ma."},
+{cat:"Motion", q:"Recoil of a gun is an example of:", opts:["Newton's first law","Newton's second law","Newton's third law","Law of gravitation"], ans:2, exp:"Recoil of a gun and motion of a rocket are classic examples of Newton's third law."},
+{cat:"Motion", q:"The centripetal force required for a body of mass m moving on a circular path of radius R with speed v is:", opts:["mv/R","mvR","mv²/R","mv²R"], ans:2, exp:"Centripetal force F = mv²/R, directed towards the centre."},
+{cat:"Motion", q:"Centrifugal force is best described as:", opts:["A real, fundamental force","A pseudo/inertial force equal and opposite to centripetal force","The same as gravity","Always larger than centripetal force"], ans:1, exp:"Centrifugal force is a pseudo (inertial) force, equal and opposite to centripetal force."},
+{cat:"Motion", q:"Uniform circular motion is called an accelerated motion because:", opts:["Speed keeps increasing","Direction of velocity changes continuously","Direction of velocity is constant","Force is zero"], ans:1, exp:"Even though speed is constant, the direction of velocity changes continuously, giving acceleration."},
+{cat:"Motion", q:"For a body projected up with velocity v, the time of flight is:", opts:["v/g","2v/g","v²/2g","v²/g"], ans:1, exp:"Time of flight = 2v/g for a vertically projected body."},
+{cat:"Motion", q:"A rocket works on the principle of:", opts:["Bernoulli's theorem","Conservation of linear momentum","Archimedes' principle","Pascal's law"], ans:1, exp:"Rockets work on the principle of conservation of linear momentum."},
+{cat:"Motion", q:"Impulse is defined as the product of:", opts:["Force and displacement","Force and time","Mass and velocity","Mass and acceleration"], ans:1, exp:"Impulse = force × time = change in momentum, SI unit newton-second (Ns)."},
+
+// --- Friction & Equilibrium ---
+{cat:"Friction & Equilibrium", q:"Static friction is maximum when it is called:", opts:["Kinetic friction","Rolling friction","Limiting friction","Dynamic friction"], ans:2, exp:"The maximum value of static friction, just before the body starts to slide, is called limiting friction."},
+{cat:"Friction & Equilibrium", q:"Which type of friction is the smallest?", opts:["Static friction","Kinetic friction","Rolling friction","All are equal"], ans:2, exp:"Rolling friction is much smaller than kinetic friction."},
+{cat:"Friction & Equilibrium", q:"Friction is independent of:", opts:["Normal reaction","Macroscopic area of contact","Nature of surfaces","Roughness"], ans:1, exp:"Friction is independent of the macroscopic area of contact between surfaces."},
+{cat:"Friction & Equilibrium", q:"In unstable equilibrium, the centre of gravity of the body is at the:", opts:["Lowest position","Highest position","Same height always","Base of the body"], ans:1, exp:"In unstable equilibrium, the centre of gravity is at the highest position."},
+{cat:"Friction & Equilibrium", q:"For stable equilibrium, the vertical line through the centre of gravity must pass through:", opts:["The top of the body","The base of the body","Outside the body","The centre only"], ans:1, exp:"For stable equilibrium, this vertical line must pass through the base of the body."},
+
+// --- Work Energy Power ---
+{cat:"Work, Energy & Power", q:"Work done is given by W = FS cosθ, where θ is the angle between:", opts:["Force and time","Force and displacement","Mass and velocity","Velocity and acceleration"], ans:1, exp:"θ is the angle between the applied force and the displacement of the body."},
+{cat:"Work, Energy & Power", q:"Kinetic Energy in terms of momentum p and mass m is given by:", opts:["p²/2m","2p/m","pm/2","p/2m²"], ans:0, exp:"K.E. = p²/2m, where p = mv."},
+{cat:"Work, Energy & Power", q:"1 Horse Power is equal to:", opts:["100 watt","550 watt","746 watt","1000 watt"], ans:2, exp:"1 H.P. = 746 watt."},
+{cat:"Work, Energy & Power", q:"The SI unit of power is named after:", opts:["Isaac Newton","James Watt","Michael Faraday","James Joule"], ans:1, exp:"The SI unit of power, watt, is named after scientist James Watt."},
+{cat:"Work, Energy & Power", q:"If momentum of a body is doubled, its kinetic energy becomes:", opts:["Doubled","Same","Four times","Half"], ans:2, exp:"Since K.E. = p²/2m, doubling momentum makes KE four times."},
+
+// --- Gravitation ---
+{cat:"Gravitation", q:"Newton's law of gravitation states the force between two masses is:", opts:["Inversely proportional to product of masses","Directly proportional to product of masses and inversely to square of distance","Independent of distance","Directly proportional to distance"], ans:1, exp:"F = G m₁m₂ / r², directly proportional to product of masses, inversely to square of distance."},
+{cat:"Gravitation", q:"The value of the universal gravitational constant G is:", opts:["9.8 m/s²","6.67 × 10⁻¹¹ Nm²/kg²","3 × 10⁸ m/s","1.6 × 10⁻¹⁹ C"], ans:1, exp:"G = 6.67 × 10⁻¹¹ Nm²/kg²."},
+{cat:"Gravitation", q:"Acceleration due to gravity 'g' is maximum at the:", opts:["Equator","Poles","Centre of earth","Same everywhere"], ans:1, exp:"g is maximum at the poles and minimum at the equator."},
+{cat:"Gravitation", q:"Escape velocity from the surface of the earth is approximately:", opts:["7.9 km/s","9.8 km/s","11.2 km/s","2.4 km/s"], ans:2, exp:"Escape velocity for earth ≈ 11.2 km/s."},
+{cat:"Gravitation", q:"Escape velocity from the surface of the moon is approximately:", opts:["11.2 km/s","2.4 km/s","7.9 km/s","1 km/s"], ans:1, exp:"Escape velocity from the moon ≈ 2.4 km/s."},
+{cat:"Gravitation", q:"The orbital speed of a satellite revolving near the surface of the earth is about:", opts:["11.2 km/s","2.4 km/s","7.9 km/s","3 × 10⁵ km/s"], ans:2, exp:"Orbital speed of satellite near earth's surface ≈ 7.9 km/s."},
+{cat:"Gravitation", q:"Escape velocity is related to orbital velocity of a satellite as:", opts:["v_e = v_o","v_e = √2 × v_o","v_e = 2 × v_o","v_e = v_o/√2"], ans:1, exp:"v_e = √2 g R = √2 × v_o, i.e. escape velocity is √2 times the orbital velocity."},
+{cat:"Gravitation", q:"A geo-stationary satellite revolves around the earth at a height of about:", opts:["360 km","3600 km","36000 km","360000 km"], ans:2, exp:"A geo-stationary satellite orbits at a height of about 36000 km, with a period of 24 hours."},
+{cat:"Gravitation", q:"According to Kepler's third law, T² is proportional to:", opts:["r","r²","r³","1/r"], ans:2, exp:"Kepler's third law: T² ∝ r³, where r is mean distance of planet from sun."},
+{cat:"Gravitation", q:"The nearest planet to the sun, Mercury, has an orbital period of about:", opts:["88 days","365 days","247.7 years","24 hours"], ans:0, exp:"Mercury's period of revolution is 88 days (the shortest, being closest to the sun)."},
+{cat:"Gravitation", q:"When the cord of a lift breaks and it falls freely, the apparent weight of a body inside becomes:", opts:["Same as true weight","More than true weight","Zero","Negative"], ans:2, exp:"In free fall, the situation is one of weightlessness — apparent weight becomes zero."},
+
+// --- Pressure ---
+{cat:"Pressure", q:"Pressure is defined as:", opts:["Force per unit volume","Force acting normally per unit area","Mass per unit volume","Force per unit time"], ans:1, exp:"Pressure = Force / Area, acting normally on the surface."},
+{cat:"Pressure", q:"The SI unit of pressure, Pascal, is equal to:", opts:["1 N/m","1 N/m²","1 N·m","1 kg/m³"], ans:1, exp:"SI unit of pressure is N/m², also called Pascal (Pa)."},
+{cat:"Pressure", q:"1 atmosphere pressure is approximately equal to:", opts:["10⁵ N/m²","1.01 × 10⁵ N/m²","10² N/m²","760 N/m²"], ans:1, exp:"1 atm = 1.01 bar = 1.01 × 10⁵ N/m² = 760 torr."},
+{cat:"Pressure", q:"A needle is made with a sharp point because:", opts:["It looks better","It exerts more pressure due to smaller area","It reduces friction","It increases the area"], ans:1, exp:"A smaller area under the same force gives greater pressure, so a sharp needle can pierce easily."},
+{cat:"Pressure", q:"Weather forecasting device that measures atmospheric pressure is:", opts:["Thermometer","Barometer","Hygrometer","Anemometer"], ans:1, exp:"Barometer measures atmospheric pressure and helps in weather forecasting."},
+
+// --- Floatation ---
+{cat:"Floatation", q:"Archimedes' Principle states that a body immersed in a liquid experiences apparent loss in weight equal to:", opts:["Its own weight","Weight of the liquid displaced","Volume of liquid displaced","Density of the liquid"], ans:1, exp:"The apparent loss in weight equals the weight of liquid displaced by the body."},
+{cat:"Floatation", q:"A body floats in a liquid if:", opts:["Its density is greater than the liquid's","Its density is less than or equal to the liquid's","It has zero mass","It has zero volume"], ans:1, exp:"A body floats if its density is less than or equal to the density of the liquid."},
+{cat:"Floatation", q:"Buoyant force acts on a body in which direction?", opts:["Downward","Sideways","Upward","No fixed direction"], ans:2, exp:"Buoyant force (upthrust) acts on the body in the upward direction."},
+
+// --- Surface Tension ---
+{cat:"Surface Tension", q:"A piece of blotting paper soaks ink due to:", opts:["Surface tension","Capillary action","Viscosity","Gravity"], ans:1, exp:"The pores of blotting paper act as capillary tubes, causing capillary action."},
+{cat:"Surface Tension", q:"The SI unit of surface tension is:", opts:["N/m","N·m","N/m²","J/m³"], ans:0, exp:"Surface tension T = F/l, so its SI unit is newton per metre (N/m)."},
+{cat:"Surface Tension", q:"Excess pressure inside a soap bubble is given by:", opts:["T/R","2T/R","4T/R","T/2R"], ans:2, exp:"Excess pressure in a soap bubble = 4T/R (because it has two free surfaces), compared to 2T/R for a liquid drop."},
+{cat:"Surface Tension", q:"Cohesive force between molecules is maximum in:", opts:["Gases","Liquids","Solids","Plasma"], ans:2, exp:"Cohesive force is maximum in solids; this is why solids have a fixed shape."},
+{cat:"Surface Tension", q:"Adding detergent or soap to water:", opts:["Increases its surface tension","Decreases its surface tension, improving cleaning","Has no effect on surface tension","Turns water into a solid"], ans:1, exp:"Detergent/soap decreases surface tension of water, increasing its cleaning ability."},
+
+// --- Viscosity ---
+{cat:"Viscosity", q:"Terminal velocity of a spherical body falling in a viscous medium is proportional to:", opts:["Radius","Square of the radius","Cube of the radius","Inverse of the radius"], ans:1, exp:"Terminal velocity is proportional to the square of the radius of the sphere."},
+{cat:"Viscosity", q:"With a rise in temperature, viscosity of a liquid:", opts:["Increases","Decreases","Remains the same","Becomes infinite"], ans:1, exp:"Viscosity of liquids decreases with rise in temperature (viscosity of gases increases)."},
+{cat:"Viscosity", q:"The viscosity of an ideal fluid is:", opts:["Maximum","Zero","Equal to that of water","Infinite"], ans:1, exp:"Viscosity of an ideal fluid is zero."},
+
+// --- SHM / Pendulum ---
+{cat:"Simple Harmonic Motion", q:"The time period of a simple pendulum is given by:", opts:["T = 2π√(l/g)","T = 2π√(g/l)","T = 2πlg","T = l/g"], ans:0, exp:"T = 2π√(l/g), where l is the effective length and g is acceleration due to gravity."},
+{cat:"Simple Harmonic Motion", q:"A seconds pendulum has a time period of about:", opts:["1 second","2 seconds","0.5 seconds","4 seconds"], ans:1, exp:"A seconds pendulum has a time period of 2 seconds and length of about 1 m."},
+{cat:"Simple Harmonic Motion", q:"When a particle in SHM passes through the mean position, its:", opts:["Kinetic energy is zero","Potential energy is maximum","Kinetic energy is maximum, potential energy is zero","Acceleration is maximum"], ans:2, exp:"At the mean position: velocity and KE are maximum, force/acceleration/PE are zero."},
+{cat:"Simple Harmonic Motion", q:"If a pendulum clock is taken to the Moon (where g is 1/6th of earth's), its time period becomes:", opts:["1/6 times","6 times","√6 times","36 times"], ans:2, exp:"T ∝ 1/√g, so on the moon the time period becomes √6 times the earth value; the clock runs slower."},
+
+// --- Waves & Sound ---
+{cat:"Waves & Sound", q:"Waves which require a material medium for propagation are called:", opts:["Electromagnetic waves","Mechanical waves","Light waves","Non-mechanical waves"], ans:1, exp:"Mechanical waves (like sound) need a medium; electromagnetic waves do not."},
+{cat:"Waves & Sound", q:"In a transverse wave, particles of the medium vibrate:", opts:["Along the direction of propagation","Perpendicular to the direction of propagation","In circles","Randomly"], ans:1, exp:"In transverse waves, particle vibration is perpendicular to the direction of wave propagation."},
+{cat:"Waves & Sound", q:"The relation between wave velocity (v), frequency (f) and wavelength (λ) is:", opts:["v = f/λ","v = f + λ","v = fλ","v = λ/f"], ans:2, exp:"Velocity of wave = frequency × wavelength (v = fλ)."},
+{cat:"Waves & Sound", q:"Speed of sound is maximum in:", opts:["Vacuum","Gases","Liquids","Solids"], ans:3, exp:"Speed of sound is maximum in solids and minimum in gases."},
+{cat:"Waves & Sound", q:"When sound passes from one medium to another, which property remains unchanged?", opts:["Speed","Wavelength","Frequency","Amplitude"], ans:2, exp:"Frequency remains unchanged; speed and wavelength change across media."},
+{cat:"Waves & Sound", q:"To hear a clear echo, the minimum distance between source and reflecting surface should be about:", opts:["1.7 m","17 m","170 m","1700 m"], ans:1, exp:"Minimum distance for an audible echo is about 17 m (persistence of hearing ~1/10 sec)."},
+{cat:"Waves & Sound", q:"Mach number is the ratio of:", opts:["Speed of light to speed of sound","Speed of a source to the speed of sound in the same medium","Frequency to wavelength","Amplitude to wavelength"], ans:1, exp:"Mach number = speed of source / speed of sound in the same medium and conditions."},
+{cat:"Waves & Sound", q:"Doppler's effect refers to the apparent change in frequency of sound due to:", opts:["Change in temperature","Relative motion between source and observer","Change in medium density","Change in amplitude"], ans:1, exp:"Doppler's effect: apparent frequency changes when there is relative motion between source and observer."},
+{cat:"Waves & Sound", q:"Infrasonic waves have frequencies:", opts:["Between 20 Hz and 20000 Hz","Less than 20 Hz","Greater than 20000 Hz","Equal to visible light frequency"], ans:1, exp:"Infrasonic waves have frequency less than 20 Hz, generated by large sources like earthquakes."},
+
+// --- Heat ---
+{cat:"Heat", q:"1 calorie of heat energy is approximately equal to:", opts:["1 joule","4.186 joule","9.8 joule","100 joule"], ans:1, exp:"Mechanical equivalent of heat J = 4.186 joule/calorie."},
+{cat:"Heat", q:"Specific heat capacity of water is:", opts:["1 cal/g°C","0.5 cal/g°C","2 cal/g°C","0.1 cal/g°C"], ans:0, exp:"Specific heat capacity of water is 1 cal/gram°C (≈4200 J/kg·K)."},
+{cat:"Heat", q:"The latent heat of vaporisation of water is about:", opts:["80 cal/g","336 cal/g","540 cal/g","1000 cal/g"], ans:2, exp:"Latent heat of vaporisation of water = 540 cal/g (2256 × 10³ J/kg); latent heat of fusion of ice = 80 cal/g."},
+{cat:"Heat", q:"Stefan's law states that the emissive power of a black body is directly proportional to:", opts:["Its temperature","Square of its temperature","Fourth power of absolute temperature","Cube of its temperature"], ans:2, exp:"Stefan's law: E ∝ T⁴, i.e. E = σT⁴."},
+{cat:"Heat", q:"Heat transfer without any medium takes place through:", opts:["Conduction","Convection","Radiation","Diffusion"], ans:2, exp:"Radiation is the only mode of heat transfer that does not require a medium."},
+{cat:"Heat", q:"Density of water is maximum at:", opts:["0°C","4°C","100°C","-4°C"], ans:1, exp:"Water shows anomalous expansion; its density is maximum at 4°C."},
+{cat:"Heat", q:"The first law of thermodynamics is equivalent to the principle of:", opts:["Conservation of momentum","Conservation of energy","Conservation of mass","Relativity"], ans:1, exp:"ΔQ = ΔU + ΔW; the first law is equivalent to the principle of conservation of energy."},
+
+// --- Light ---
+{cat:"Light", q:"The speed of light in vacuum is approximately:", opts:["3 × 10⁵ m/s","3 × 10⁶ m/s","3 × 10⁸ m/s","3 × 10¹⁰ m/s"], ans:2, exp:"Speed of light in vacuum ≈ 3 × 10⁸ m/s."},
+{cat:"Light", q:"Refractive index of a medium is defined as the ratio of:", opts:["Speed of light in medium to speed in vacuum","Speed of light in vacuum to speed in the medium","Wavelength to frequency","Frequency to wavelength"], ans:1, exp:"μ = c/v = speed of light in vacuum / speed of light in the medium."},
+{cat:"Light", q:"Total internal reflection occurs when light travels from:", opts:["Rarer to denser medium","Denser to rarer medium beyond the critical angle","Vacuum to any medium","Any medium to vacuum only"], ans:1, exp:"TIR occurs when light goes from a denser to rarer medium at an angle greater than the critical angle."},
+{cat:"Light", q:"Sparkling of a diamond is due to:", opts:["Dispersion only","Total internal reflection","Diffraction","Polarisation"], ans:1, exp:"The sparkle of a diamond is due to total internal reflection inside it."},
+{cat:"Light", q:"A person suffering from myopia (short-sightedness) can see:", opts:["Distant objects clearly but not near ones","Near objects clearly but not distant ones","Neither near nor distant objects","Both clearly, with no defect"], ans:1, exp:"In myopia, near objects are seen clearly, but far objects are not; corrected using a concave lens."},
+{cat:"Light", q:"Which lens is used to correct hypermetropia (long-sightedness)?", opts:["Concave lens","Convex lens","Cylindrical lens","Bifocal lens only"], ans:1, exp:"A converging (convex) lens is used to correct hypermetropia."},
+{cat:"Light", q:"The image formed by a convex mirror is always:", opts:["Real and inverted","Virtual, erect and diminished","Real and enlarged","Virtual and enlarged"], ans:1, exp:"A convex mirror always forms a virtual, erect, and diminished image."},
+{cat:"Light", q:"Blue colour of the sky is due to:", opts:["Absorption of light","Scattering of light","Reflection of light","Refraction of light"], ans:1, exp:"Scattering of sunlight by atmospheric particles is maximum for blue light, giving the sky its blue colour."},
+{cat:"Light", q:"According to Snell's law, for a given colour of light, the ratio of sine of angle of incidence to sine of angle of refraction is:", opts:["Zero","A constant","Always equal to 1","Variable"], ans:1, exp:"Snell's law: sin i / sin r = constant (refractive index) for a given pair of media and colour of light."},
+{cat:"Light", q:"Power of a lens is measured in:", opts:["Watt","Dioptre","Newton","Joule"], ans:1, exp:"Power of a lens P = 1/f (f in metres); its SI unit is dioptre (D)."},
+
+// --- Static electricity & Magnetism ---
+{cat:"Electricity & Magnetism", q:"The two types of electric charges were named positive and negative by:", opts:["Michael Faraday","Benjamin Franklin","J.J. Thomson","Coulomb"], ans:1, exp:"Benjamin Franklin named the two types of charges positive and negative."},
+{cat:"Electricity & Magnetism", q:"Substances like iron, cobalt and nickel that are strongly magnetised in a magnetic field are called:", opts:["Diamagnetic","Paramagnetic","Ferromagnetic","Non-magnetic"], ans:2, exp:"Ferromagnetic substances (iron, cobalt, nickel) are strongly magnetised in the direction of the field."},
+{cat:"Electricity & Magnetism", q:"Above the Curie temperature, a ferromagnetic substance becomes:", opts:["Diamagnetic","Paramagnetic","More strongly magnetic","Superconducting"], ans:1, exp:"Above the Curie temperature, a ferromagnetic substance changes into a paramagnetic substance."},
+{cat:"Electricity & Magnetism", q:"The dip or inclination of earth's magnetic field is 90° at the:", opts:["Equator","Poles","Tropics","Prime meridian"], ans:1, exp:"Dip is 90° at the poles and 0° at the equator."},
+
+// --- Atomic & Nuclear Physics ---
+{cat:"Atomic & Nuclear Physics", q:"The electron was discovered by:", opts:["Rutherford","J.J. Thomson","Chadwick","Goldstein"], ans:1, exp:"The electron was discovered by J.J. Thomson."},
+{cat:"Atomic & Nuclear Physics", q:"The neutron was discovered by:", opts:["Rutherford","Chadwick","Thomson","Becquerel"], ans:1, exp:"The neutron was discovered by James Chadwick in 1932."},
+{cat:"Atomic & Nuclear Physics", q:"Radioactivity was discovered by:", opts:["Marie Curie","Henry Becquerel","Ernest Rutherford","Niels Bohr"], ans:1, exp:"Radioactivity was discovered by Henry Becquerel, who shared the Nobel Prize with the Curies."},
+{cat:"Atomic & Nuclear Physics", q:"An alpha particle is essentially the nucleus of:", opts:["Hydrogen","Helium","Lithium","Oxygen"], ans:1, exp:"An alpha particle is a Helium nucleus (₂He⁴), positively charged."},
+{cat:"Atomic & Nuclear Physics", q:"When a radioactive nucleus emits a beta particle, its atomic number:", opts:["Decreases by 2","Increases by 1","Decreases by 1","Remains the same"], ans:1, exp:"With emission of a beta particle, the atomic number increases by 1, while mass number stays the same."},
+{cat:"Atomic & Nuclear Physics", q:"Atoms with the same atomic number but different mass numbers are called:", opts:["Isobars","Isotopes","Isotones","Isomers"], ans:1, exp:"Isotopes have the same atomic number (protons) but different mass numbers (neutrons differ)."},
+{cat:"Atomic & Nuclear Physics", q:"Nuclear fission was first demonstrated by:", opts:["Einstein and Bohr","Strassmann and O. Hahn","Rutherford and Chadwick","Fermi and Curie"], ans:1, exp:"Nuclear fission was first demonstrated by Strassmann and Otto Hahn using U-235."},
+{cat:"Atomic & Nuclear Physics", q:"In an uncontrolled chain reaction, the number of neutrons produced:", opts:["Decreases with time","Stays constant","Increases till fuel is consumed","Becomes zero instantly"], ans:2, exp:"In uncontrolled chain reaction, neutron numbers keep increasing until all fissionable material is consumed, releasing a huge amount of energy quickly."},
+{cat:"Atomic & Nuclear Physics", q:"Which of the following is used as a moderator in a nuclear reactor?", opts:["Cadmium rods","Heavy water or graphite","Uranium-235","Plutonium-239"], ans:1, exp:"Moderators like heavy water and graphite decrease the energy of neutrons for sustained fission."},
+{cat:"Atomic & Nuclear Physics", q:"Radioactive carbon-14 is used for:", opts:["Measuring blood pressure","Carbon dating (age of fossils)","Measuring atmospheric pressure","Detecting metals"], ans:1, exp:"Carbon-14 dating (comparing C-12 and C-14 ratio) is used to determine age of fossils and plants."},
+
+// --- Electronics ---
+{cat:"Electronics", q:"The diode valve was designed by:", opts:["Lee de Forest","J.A. Fleming","Bardeen and Shockley","Edison"], ans:1, exp:"The diode valve was designed by J.A. Fleming in 1904."},
+{cat:"Electronics", q:"An N-type semiconductor is made by doping with:", opts:["Trivalent impurity","Pentavalent impurity","Only pure silicon","Only pure germanium"], ans:1, exp:"N-type semiconductors are made by doping with pentavalent impurities like Arsenic, Antimony, Phosphorus."},
+{cat:"Electronics", q:"A P-type semiconductor has majority charge carriers that are:", opts:["Electrons","Holes","Photons","Neutrons"], ans:1, exp:"In P-type semiconductors, holes are the majority charge carriers, made by doping with trivalent impurities."},
+{cat:"Electronics", q:"The Triode valve was designed by:", opts:["J.A. Fleming","Lee de Forest","Marie Curie","Alexander Bell"], ans:1, exp:"The triode valve was designed by Lee de Forest in 1907."},
+
+// --- Scientific Instruments ---
+{cat:"Scientific Instruments", q:"Which instrument is used to measure atmospheric pressure?", opts:["Hygrometer","Barometer","Anemometer","Odometer"], ans:1, exp:"Barometer measures atmospheric pressure."},
+{cat:"Scientific Instruments", q:"An Anemometer is used to measure:", opts:["Humidity","Force and velocity of wind","Depth of the sea","Intensity of sound"], ans:1, exp:"Anemometer measures the force and velocity of wind direction."},
+{cat:"Scientific Instruments", q:"A Lactometer is used to determine:", opts:["Purity/density of milk","Density of sea water","Blood pressure","Wavelength of radio waves"], ans:0, exp:"Lactometer measures the relative density of milk to determine its purity."},
+{cat:"Scientific Instruments", q:"A Sextant is used by navigators to:", opts:["Measure blood pressure","Find latitude of a place by measuring elevation of sun/star","Detect underwater objects","Measure heat radiation"], ans:1, exp:"Sextant is used to find latitude of a place by measuring the elevation of the sun or a star."},
+{cat:"Scientific Instruments", q:"A Sonar is used to:", opts:["Detect objects under water","Measure atmospheric pressure","View distant stars","Measure blood pressure"], ans:0, exp:"Sonar is used to detect objects under water."},
+{cat:"Scientific Instruments", q:"A Hygrometer measures:", opts:["Level of humidity","Depth of ocean","Electric current","Wavelength"], ans:0, exp:"Hygrometer measures the level of humidity."},
+{cat:"Scientific Instruments", q:"A Fathometer is used to determine:", opts:["Depth of the ocean","Speed of an aircraft","Blood pressure","Electric current"], ans:0, exp:"Fathometer measures the depth of the ocean."},
+{cat:"Scientific Instruments", q:"A Pyrometer is used to measure:", opts:["Very low temperatures","Very high temperatures","Blood pressure","Sound intensity"], ans:1, exp:"Pyrometer measures very high temperature."},
+{cat:"Scientific Instruments", q:"An Odometer is used to measure:", opts:["Distance travelled by a vehicle","Electrical resistance","Blood pressure","Depth of sea"], ans:0, exp:"Odometer measures distance travelled by a vehicle."},
+{cat:"Scientific Instruments", q:"A Galvanometer measures:", opts:["Electric current","Magnetic flux","Sound intensity","Atmospheric pressure"], ans:0, exp:"Galvanometer measures electric current."},
+
+// --- Inventions & Discoveries ---
+{cat:"Inventions & Discoveries", q:"Who invented the telephone?", opts:["Thomas Edison","Alexander Graham Bell","Samuel Morse","Guglielmo Marconi"], ans:1, exp:"The telephone was invented by Alexander Graham Bell in 1876."},
+{cat:"Inventions & Discoveries", q:"The transistor was invented by:", opts:["Bardeen and Shockley","Lee de Forest","J.A. Fleming","Michael Faraday"], ans:0, exp:"The transistor was invented by Bardeen and Shockley (with Brattain) in USA/UK in 1947–48."},
+{cat:"Inventions & Discoveries", q:"X-rays were discovered by:", opts:["Roentgen","Becquerel","Rutherford","J.J. Thomson"], ans:0, exp:"X-rays were discovered by Wilhelm Roentgen in 1895."},
+{cat:"Inventions & Discoveries", q:"The law of electromagnetic induction was discovered by:", opts:["Coulomb","Michael Faraday","Ohm","Ampere"], ans:1, exp:"Michael Faraday discovered the law of electromagnetic induction in 1831."},
+{cat:"Inventions & Discoveries", q:"The Periodic Table was proposed by:", opts:["Dalton","Mandeleev","Rutherford","Bohr"], ans:1, exp:"The periodic table was proposed by Mandeleev in 1888."},
+{cat:"Inventions & Discoveries", q:"The photoelectric effect was explained by:", opts:["Max Planck","Albert Einstein","Niels Bohr","J.J. Thomson"], ans:1, exp:"The photoelectric effect was explained by Albert Einstein in 1905, based on quantum theory of light."},
+{cat:"Inventions & Discoveries", q:"The Raman Effect was discovered by:", opts:["C.V. Raman","Homi Bhabha","S. Chandrasekhar","J.C. Bose"], ans:0, exp:"The Raman Effect was discovered by C.V. Raman in 1928."},
+{cat:"Inventions & Discoveries", q:"Who invented the first working telescope?", opts:["Galileo Galilei","Hans Lippershey","Isaac Newton","Johannes Kepler"], ans:1, exp:"The optical telescope was invented by Hans Lippershey; Galileo was first to systematically use it for astronomy."},
+
+// --- Conversions ---
+{cat:"Units & Conversions", q:"1 Mile is approximately equal to:", opts:["1.60 kilometre","0.91 metre","1.85 kilometre","2.54 centimetre"], ans:0, exp:"1 Mile = 1.60 kilometre."},
+{cat:"Units & Conversions", q:"1 Nautical mile is approximately equal to:", opts:["1.60 km","1.85 km","0.3 km","1852 m only in feet"], ans:1, exp:"1 Nautical mile ≈ 1.85 kilometre (6076 ft ≈ 1852 m)."},
+{cat:"Units & Conversions", q:"1 Angstrom (Å) is equal to:", opts:["10⁻⁶ m","10⁻⁸ m","10⁻¹⁰ m","10⁻¹² m"], ans:2, exp:"1 Angstrom = 10⁻¹⁰ metre."},
+];
+
+/* Build chapter list */
+const CATS = [...new Set(QUESTIONS.map(q=>q.cat))];
+let selectedCats = new Set(CATS); // default: all
+
+const chapterChips = document.getElementById('chapterChips');
+function renderChips(){
+  chapterChips.innerHTML = '';
+  const allChip = document.createElement('button');
+  allChip.className = 'chip active';
+  allChip.textContent = 'All Chapters';
+  allChip.onclick = ()=>{
+    selectedCats = new Set(CATS);
+    renderChips();
+    updatePoolStat();
+  };
+  if(selectedCats.size===CATS.length) allChip.classList.add('active'); else allChip.classList.remove('active');
+  chapterChips.appendChild(allChip);
+
+  CATS.forEach(cat=>{
+    const chip = document.createElement('button');
+    chip.className = 'chip' + (selectedCats.has(cat) && selectedCats.size!==CATS.length ? ' active':'');
+    chip.textContent = cat;
+    chip.onclick = ()=>{
+      if(selectedCats.size===CATS.length){ selectedCats = new Set([cat]); }
+      else if(selectedCats.has(cat)){
+        selectedCats.delete(cat);
+        if(selectedCats.size===0) selectedCats = new Set(CATS);
+      } else {
+        selectedCats.add(cat);
+      }
+      renderChips();
+      updatePoolStat();
+    };
+    chapterChips.appendChild(chip);
+  });
+}
+function updatePoolStat(){
+  const n = QUESTIONS.filter(q=>selectedCats.has(q.cat)).length;
+  document.getElementById('poolStat').textContent = `${n} question(s) available in current selection.`;
+}
+renderChips();
+updatePoolStat();
+
+/* ============ QUIZ ENGINE ============ */
+let quizQuestions = [];
+let currentIndex = 0;
+let score = 0, wrongN = 0, skipN = 0;
+let answered = false;
+let userAnswers = []; // {q, chosen, correct}
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+document.getElementById('startBtn').onclick = ()=>{
+  let pool = QUESTIONS.filter(q=>selectedCats.has(q.cat));
+  const order = document.getElementById('orderSelect').value;
+  if(order==='shuffle') pool = shuffle(pool);
+  const count = parseInt(document.getElementById('countSelect').value);
+  quizQuestions = pool.slice(0, Math.min(count, pool.length));
+  if(quizQuestions.length===0){ alert('No questions in this selection.'); return; }
+  currentIndex=0; score=0; wrongN=0; skipN=0; userAnswers=[];
+  document.getElementById('setup').classList.add('hidden');
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('quiz').classList.remove('hidden');
+  loadQuestion();
+};
+
+function loadQuestion(){
+  answered = false;
+  const q = quizQuestions[currentIndex];
+  document.getElementById('qCounter').textContent = `Question ${currentIndex+1} / ${quizQuestions.length}`;
+  document.getElementById('qScoreLive').textContent = `Score: ${score}`;
+  document.getElementById('progressFill').style.width = `${(currentIndex/quizQuestions.length)*100}%`;
+  document.getElementById('qCat').textContent = q.cat;
+  document.getElementById('qText').textContent = q.q;
+  const optsWrap = document.getElementById('qOptions');
+  optsWrap.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, idx)=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="tag">${letters[idx]}</span><span>${opt}</span>`;
+    btn.onclick = ()=>selectAnswer(idx);
+    optsWrap.appendChild(btn);
+  });
+  document.getElementById('qExplain').style.display='none';
+  document.getElementById('qExplain').textContent='';
+  document.getElementById('nextBtn').disabled = true;
+  document.getElementById('skipBtn').classList.remove('hidden');
+}
+
+function selectAnswer(idx){
+  if(answered) return;
+  answered = true;
+  const q = quizQuestions[currentIndex];
+  const opts = document.querySelectorAll('.opt');
+  opts.forEach((btn, i)=>{
+    btn.disabled = true;
+    if(i===q.ans) btn.classList.add('correct');
+    if(i===idx && idx!==q.ans) btn.classList.add('wrong');
+  });
+  const correct = idx===q.ans;
+  if(correct) score++; else wrongN++;
+  userAnswers.push({q, chosen: idx, correct});
+  const exp = document.getElementById('qExplain');
+  exp.style.display = 'block';
+  exp.textContent = (correct? '✓ Correct. ':'✗ Not quite. ') + q.exp;
+  document.getElementById('qScoreLive').textContent = `Score: ${score}`;
+  document.getElementById('nextBtn').disabled = false;
+  document.getElementById('skipBtn').classList.add('hidden');
+}
+
+document.getElementById('skipBtn').onclick = ()=>{
+  if(answered) return;
+  const q = quizQuestions[currentIndex];
+  skipN++;
+  userAnswers.push({q, chosen: -1, correct:false});
+  const opts = document.querySelectorAll('.opt');
+  opts.forEach((btn,i)=>{ btn.disabled=true; if(i===q.ans) btn.classList.add('correct'); });
+  const exp = document.getElementById('qExplain');
+  exp.style.display='block';
+  exp.textContent = 'Skipped. ' + q.exp;
+  answered = true;
+  document.getElementById('nextBtn').disabled = false;
+  document.getElementById('skipBtn').classList.add('hidden');
+};
+
+document.getElementById('nextBtn').onclick = ()=>{
+  currentIndex++;
+  if(currentIndex>=quizQuestions.length){
+    showResult();
+  } else {
+    loadQuestion();
+  }
+};
+
+function showResult(){
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('result').classList.remove('hidden');
+  const total = quizQuestions.length;
+  const pct = Math.round((score/total)*100);
+  document.getElementById('scoreNum').textContent = pct+'%';
+  document.getElementById('rightCount').textContent = score;
+  document.getElementById('wrongCount').textContent = wrongN;
+  document.getElementById('skipCount').textContent = skipN;
+  const ring = document.getElementById('scoreRing');
+  let verdict, color;
+  if(pct>=85){verdict='Signal Green — Excellent!'; color='var(--signal-green)';}
+  else if(pct>=60){verdict='Proceed with Caution — Good effort'; color='var(--brass)';}
+  else {verdict='Signal Red — Revise & Retry'; color='var(--signal-red)';}
+  ring.style.borderColor = color;
+  document.getElementById('verdict').textContent = verdict;
+  document.getElementById('verdict').style.color = color;
+
+  const reviewList = document.getElementById('reviewList');
+  reviewList.innerHTML = '';
+  userAnswers.forEach((ua, i)=>{
+    const div = document.createElement('div');
+    div.className='review-item';
+    const chosenText = ua.chosen===-1 ? '(skipped)' : ua.q.opts[ua.chosen];
+    div.innerHTML = `<div class="rq">${i+1}. ${ua.q.q}</div>
+      <div>Your answer: <span class="${ua.correct?'ra':'rw'}">${chosenText}</span></div>
+      ${ua.correct?'':`<div>Correct answer: <span class="ra">${ua.q.opts[ua.q.ans]}</span></div>`}
+      <div style="color:#555;margin-top:4px;">${ua.q.exp}</div>`;
+    reviewList.appendChild(div);
+  });
+}
+
+document.getElementById('restartBtn').onclick = ()=>{
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('reviewList').classList.add('hidden');
+  document.getElementById('setup').classList.remove('hidden');
+};
+
+document.getElementById('reviewBtn').onclick = ()=>{
+  document.getElementById('reviewList').classList.toggle('hidden');
+};
+</script>
+</body>
+</html>
